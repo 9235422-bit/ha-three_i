@@ -34,6 +34,7 @@ from .const import (
     TENANT_ID,
 )
 from . import device_id_for
+from .station import drying_left_min, station_status_text
 
 STATE_CLEANING = "cleaning"
 STATE_DOCKED = "docked"
@@ -333,17 +334,12 @@ class ThreeIVacuum(StateVacuumEntity):
                 remaining = max(0, max_hours - used)
                 attrs[f"{key}_pct"] = int(remaining / max_hours * 100)
 
-        status = self._extra_attrs.get("status")
-        if status is not None:
-            attrs["station_status"] = STATUS_TEXT.get(status, f"Код {status}")
-        if self._extra_attrs.get("dust_action") == 1:
-            attrs["station_status"] = "Самоочистка пылесборника"
-        elif self._extra_attrs.get("back_to_wash") == 1:
-            attrs["station_status"] = "Промывка мопов"
-        elif self._extra_attrs.get("station_act") == 1:
-            attrs["station_status"] = "База активна (мойка / сушка)"
-        elif self._extra_attrs.get("charge_state") == 1:
-            attrs["station_status"] = "На базе, зарядка"
+        text = station_status_text(self._extra_attrs)
+        if text:
+            attrs["station_status"] = text
+        left = drying_left_min(self._extra_attrs)
+        if left is not None:
+            attrs["station_drying_left_min"] = left
         return attrs
 
     # --- команды ------------------------------------------------------------

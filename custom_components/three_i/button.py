@@ -18,6 +18,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DEFAULT_NAME, DOMAIN
+from .station import STATION_ACTIONS
 from . import device_id_for, room_ids_for
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,6 +54,10 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]["map"]
     async_add_entities([ThreeIMapRefreshButton(entry, store)])
+    async_add_entities(
+        [ThreeIStationButton(entry, key, act, 1, name, icon) for key, (act, name, icon) in STATION_ACTIONS.items()]
+        + [ThreeIStationButton(entry, "dry_stop", 2, 0, "Остановить сушку", "mdi:weather-windy-variant")]
+    )
 
     rooms = room_ids_for(entry)
     if rooms:
@@ -95,6 +100,40 @@ class ThreeIMapRefreshButton(ButtonEntity):
 
     async def async_press(self) -> None:
         await self._store.async_refresh()
+
+
+class ThreeIStationButton(ButtonEntity):
+    """Действие базовой станции: сбор пыли, промывка, срезка волос, сушка (старт/стоп)."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, entry: ConfigEntry, key: str, station_act: int, ctrl_value: int,
+                 name: str, icon: str) -> None:
+        self._entry = entry
+        self._device_id = device_id_for(entry)
+        self._params = {"station_act": station_act, "ctrl_value": ctrl_value}
+        self._attr_name = name
+        self._attr_icon = icon
+        self._attr_unique_id = f"{self._device_id}_station_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self._device_id)},
+            name=DEFAULT_NAME,
+            manufacturer="3i",
+            model="P10 Ultra",
+            serial_number=self._device_id,
+        )
+
+    async def async_press(self) -> None:
+        vac_id = _find_vacuum_entity_id(self.hass, self._entry.entry_id, self._device_id)
+        if not vac_id:
+            _LOGGER.warning("3i: пылесос не найден, действие станции %s пропущено", self._params)
+            return
+        await self.hass.services.async_call(
+            "vacuum", "send_command",
+            {"entity_id": vac_id, "command": "start_station_act", "params": dict(self._params)},
+            blocking=True,
+        )
 
 
 class ThreeIRoomButton(ButtonEntity):
