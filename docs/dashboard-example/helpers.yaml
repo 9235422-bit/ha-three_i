@@ -1,0 +1,31 @@
+# Помощники, которые использует окно карты (выбор комнаты и вариантов уборки).
+# Можно создать через UI (Настройки → Устройства и службы → Помощники) с такими же
+# id и вариантами, или вставить этот блок в configuration.yaml.
+
+input_number:
+  pylesos_komnata:
+    name: "Пылесос: выбранная комната"
+    min: -1
+    max: 15
+    step: 1
+    mode: box
+    initial: -1
+    icon: mdi:floor-plan
+
+input_select:
+  pylesos_rezhim:
+    name: "Пылесос: режим уборки комнаты"
+    options: ["Авто", "Сухая и влажная", "Сухая", "Влажная"]
+    icon: mdi:water-outline
+  pylesos_moshchnost:
+    name: "Пылесос: мощность для комнаты"
+    options: ["Тихий", "Стандартный", "Мощный", "Максимум"]
+    icon: mdi:fan
+  pylesos_voda:
+    name: "Пылесос: вода для комнаты"
+    options: ["Низкий", "Средний", "Высокий"]
+    icon: mdi:water
+  pylesos_prokhody:
+    name: "Пылесос: проходы"
+    options: ["1", "2"]
+    icon: mdi:repeat

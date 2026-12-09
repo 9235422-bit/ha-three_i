@@ -32,6 +32,7 @@ from .const import (
     STATUS_TEXT,
 )
 from . import device_id_for
+from .station import station_status_text
 
 
 @dataclass(frozen=True)
@@ -259,17 +260,9 @@ class ThreeISensor(RestoreEntity, SensorEntity):
                 }
 
         elif self._key == "station_status":
-            if attrs.get("dust_action") == 1:
-                self._attr_native_value = "Самоочистка пылесборника"
-            elif attrs.get("back_to_wash") == 1:
-                self._attr_native_value = "Промывка мопов"
-            elif attrs.get("station_act") == 1:
-                self._attr_native_value = "База активна (мойка / сушка)"
-            elif attrs.get("charge_state") == 1:
-                self._attr_native_value = "На базе, зарядка"
-            elif "status" in attrs:
-                st = attrs["status"]
-                self._attr_native_value = STATUS_TEXT.get(st, f"Код {st}")
+            text = station_status_text(attrs)
+            if text:
+                self._attr_native_value = text
 
         elif self._key == "wifi_rssi":
             net = attrs.get("net_status")
